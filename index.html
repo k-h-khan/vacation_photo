@@ -26,7 +26,7 @@
 
     .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
     .card{
-      width:100%;max-width:900px;
+      width:100%;max-width:980px;
       background:rgba(18,18,20,.45);
       backdrop-filter:saturate(120%) blur(10px);
       -webkit-backdrop-filter:saturate(120%) blur(10px);
@@ -47,7 +47,7 @@
     .mini-label{font-size:11px;color:#a5a8b1;letter-spacing:.4px}
 
     .input, select{
-      width:210px;
+      width:220px;
       padding:12px 14px;
       border-radius:12px;
       border:1px solid var(--line);
@@ -59,6 +59,7 @@
       appearance:none;
     }
     .input.small{width:140px}
+    .input.wide{width:280px}
     .input:focus, select:focus{
       border-color: color-mix(in srgb,var(--accent),#fff 60%);
       box-shadow:0 0 0 4px rgba(34,211,238,.18);
@@ -121,7 +122,7 @@
     <div class="card">
       <div class="body">
         <h1>🎬🧳 Travel Movie Poster Prompt Generator</h1>
-        <p>Enter your details and we’ll generate a copy-paste prompt you can drop into an image chatbot to create a <b>movie-poster style</b> travel image based on your <b>gender</b>, <b>age</b>, <b>destination</b>, and <b>travel month</b>.</p>
+        <p>Enter your details and we’ll generate a copy-paste prompt you can drop into an image chatbot to create a <b>movie-poster style</b> travel image. The <b>only text</b> on the poster will be your <b>destination</b>.</p>
 
         <div class="row">
           <label>
@@ -143,9 +144,9 @@
                 <input id="age" class="input small" inputmode="numeric" placeholder="e.g., 29" maxlength="3" />
               </div>
 
-              <div class="col" style="min-width:240px">
+              <div class="col" style="min-width:280px">
                 <span class="mini-label">Next destination</span>
-                <input id="destination" class="input" placeholder="e.g., Paris" />
+                <input id="destination" class="input wide" placeholder="e.g., Paris" />
               </div>
 
               <div class="col">
@@ -156,6 +157,29 @@
                   <option>May</option><option>June</option><option>July</option><option>August</option>
                   <option>September</option><option>October</option><option>November</option><option>December</option>
                 </select>
+              </div>
+
+              <div class="col">
+                <span class="mini-label">Ethnicity</span>
+                <select id="ethnicity">
+                  <option value="" selected>Select…</option>
+                  <option>Asian</option>
+                  <option>Black</option>
+                  <option>Hispanic / Latino</option>
+                  <option>Middle Eastern / North African</option>
+                  <option>Native / Indigenous</option>
+                  <option>Pacific Islander</option>
+                  <option>South Asian</option>
+                  <option>White</option>
+                  <option>Mixed</option>
+                  <option>Prefer not to say</option>
+                  <option>Other</option>
+                </select>
+              </div>
+
+              <div class="col" style="min-width:280px">
+                <span class="mini-label">Custom feature (optional)</span>
+                <input id="feature" class="input wide" placeholder='e.g., long curly hair, mint-green hair, freckles, glasses' />
               </div>
             </div>
 
@@ -172,19 +196,20 @@
             <button id="copy" class="btn primary copy-btn" disabled>Copy Prompt</button>
           </div>
           <h2 id="headline" class="title">Fill the fields above to generate a prompt…</h2>
-          <textarea id="prompt" readonly rows="12" placeholder="Your copy-and-paste image prompt will appear here."></textarea>
-          <div class="tiny">Tip: Paste this into Gemini / DALL·E / Midjourney / etc. The destination name will be the only poster text.</div>
+          <textarea id="prompt" readonly rows="13" placeholder="Your copy-and-paste image prompt will appear here."></textarea>
+          <div class="tiny">Tip: Paste into Gemini / DALL·E / Midjourney / etc. Destination will be the only poster text; styles vary per generation.</div>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    // Elements
     const elGender = document.getElementById('gender');
     const elAge = document.getElementById('age');
     const elDest = document.getElementById('destination');
     const elMonth = document.getElementById('month');
+    const elEth = document.getElementById('ethnicity');
+    const elFeat = document.getElementById('feature');
 
     const elErr = document.getElementById('formError');
     const elHeadline = document.getElementById('headline');
@@ -201,14 +226,13 @@
 
     function clearErrors(){
       elErr.textContent = '';
-      [elGender, elAge, elDest, elMonth].forEach(el => el.classList.remove('invalid'));
+      [elGender, elAge, elDest, elMonth, elEth, elFeat].forEach(el => el.classList.remove('invalid'));
     }
 
     function sanitize(){
-      // Keep age numeric only
       elAge.value = elAge.value.replace(/[^0-9]+/g, '').slice(0,3);
-      // Destination: trim leading spaces
-      elDest.value = elDest.value.replace(/^\\s+/, '');
+      elDest.value = elDest.value.replace(/^\s+/, '');
+      elFeat.value = elFeat.value.replace(/^\s+/, '');
     }
 
     function validate(){
@@ -218,6 +242,8 @@
       const ageStr = (elAge.value || '').trim();
       const destination = (elDest.value || '').trim();
       const month = (elMonth.value || '').trim();
+      const ethnicity = (elEth.value || '').trim();
+      const feature = (elFeat.value || '').trim();
 
       const age = parseInt(ageStr, 10);
 
@@ -225,8 +251,10 @@
       if (!ageStr || Number.isNaN(age) || age < 1 || age > 110) errs.age = 'Invalid age.';
       if (!destination) errs.destination = 'Invalid destination.';
       if (!month) errs.month = 'Invalid month.';
+      if (!ethnicity) errs.ethnicity = 'Invalid ethnicity.';
 
-      return { ok: Object.keys(errs).length === 0, errs, values: { gender, age, destination, month } };
+      // Feature is optional; no validation needed unless you want to cap length.
+      return { ok: Object.keys(errs).length === 0, errs, values: { gender, age, destination, month, ethnicity, feature } };
     }
 
     function showErrors(errs){
@@ -234,7 +262,10 @@
       elAge.classList.toggle('invalid', !!errs.age);
       elDest.classList.toggle('invalid', !!errs.destination);
       elMonth.classList.toggle('invalid', !!errs.month);
-      elErr.textContent = [errs.gender, errs.age, errs.destination, errs.month].filter(Boolean).join(' • ');
+      elEth.classList.toggle('invalid', !!errs.ethnicity);
+
+      elErr.textContent = [errs.gender, errs.age, errs.destination, errs.month, errs.ethnicity]
+        .filter(Boolean).join(' • ');
     }
 
     function seasonForMonth(month){
@@ -246,7 +277,7 @@
       return map[month] || 'seasonal';
     }
 
-    // Randomized style “spice” so two users with same inputs still get different posters
+    // Style variation so same inputs can still yield different posters
     function pickVariant(){
       const genres = [
         "romantic wanderlust drama",
@@ -264,8 +295,8 @@
       ];
       const composition = [
         "hero subject centered with strong symmetry",
-        "rule-of-thirds with the destination landmark framing one side",
-        "wide-perspective poster crop with sweeping background scale",
+        "rule-of-thirds with the landmark framing one side",
+        "sweeping wide-scale background with cinematic depth",
         "low-angle heroic shot for epic travel vibe",
         "minimalist poster with large negative space above the subject"
       ];
@@ -278,37 +309,54 @@
       ];
       const weather = [
         "subtle drifting fog/haze",
-        "light snowfall (if seasonally appropriate)",
+        "light precipitation if seasonally appropriate",
         "gentle breeze with motion in coat/scarf",
-        "sunlit dust motes / particles",
-        "light rain sheen on streets"
+        "sunlit particles / dust motes",
+        "wet streets with reflections (if it fits the scene)"
+      ];
+      const wardrobe = [
+        "smart casual travel outfit",
+        "stylish winter coat and scarf if cold",
+        "light linen layers if warm",
+        "sleek streetwear travel look",
+        "classic trench coat travel vibe"
       ];
       return {
         genre: genres[Math.floor(Math.random()*genres.length)],
         lighting: lighting[Math.floor(Math.random()*lighting.length)],
         composition: composition[Math.floor(Math.random()*composition.length)],
         lens: lensFeel[Math.floor(Math.random()*lensFeel.length)],
-        weather: weather[Math.floor(Math.random()*weather.length)]
+        weather: weather[Math.floor(Math.random()*weather.length)],
+        wardrobe: wardrobe[Math.floor(Math.random()*wardrobe.length)]
       };
     }
 
-    function buildPrompt({ gender, age, destination, month }){
+    function buildPrompt({ gender, age, destination, month, ethnicity, feature }){
       const season = seasonForMonth(month);
+      const v = pickVariant();
 
       const subject =
         (gender === 'Prefer not to say')
           ? `a ${age}-year-old traveler`
           : `a ${age}-year-old ${gender.toLowerCase()} traveler`;
 
-      const v = pickVariant();
+      // Keep this non-stereotyping: treat ethnicity as a neutral descriptor only.
+      const ethClause =
+        (ethnicity === 'Prefer not to say') ? '' : ` Ethnicity: ${ethnicity}.`;
+
+      const featureClause =
+        feature ? ` Distinct feature: ${feature}.` : '';
 
       return [
         `Design a cinematic TRAVEL MOVIE POSTER featuring ${subject} traveling in ${destination} during ${month} (${season}).`,
         `Poster vibe/genre: ${v.genre}.`,
         ``,
+        `Subject details: ${subject}.${ethClause}${featureClause}`,
+        `Wardrobe: ${v.wardrobe}, appropriate to ${month} (${season}) and ${destination}.`,
+        ``,
         `Composition: vertical 2:3 movie-poster layout; ${v.composition}.`,
-        `Foreground: one traveler only, natural candid pose (walking / looking up / holding a map or phone), realistic anatomy.`,
-        `Background: iconic, clearly recognizable ${destination} scenery (architecture, street vibe, landmark silhouettes) that matches ${month} (${season}).`,
+        `Foreground: one traveler only, realistic anatomy, natural candid pose (walking / looking up / holding map/phone).`,
+        `Background: iconic, clearly recognizable ${destination} scenery (architecture, street vibe, landmark silhouettes) matching ${month} (${season}).`,
         `Lighting: ${v.lighting}. Atmosphere: ${v.weather}.`,
         `Style/finish: modern theatrical poster, ${v.lens}; crisp detail with subtle film grain; tasteful cinematic contrast.`,
         `Color grading: destination-appropriate, filmic palette (no oversaturation).`,
@@ -318,7 +366,7 @@
         ``,
         `Constraints: one person only; no extra characters; no brand marks; no distorted anatomy; avoid gibberish text; do not add any other typography.`,
         `Deliver one finished poster image.`
-      ].join('\\n');
+      ].join('\n');
     }
 
     function generate(){
@@ -329,7 +377,8 @@
         if (errs.gender) elGender.focus();
         else if (errs.age) elAge.focus();
         else if (errs.destination) elDest.focus();
-        else elMonth.focus();
+        else if (errs.month) elMonth.focus();
+        else elEth.focus();
         return;
       }
 
@@ -344,11 +393,17 @@
       const genders = ['Woman', 'Man', 'Non-binary', 'Prefer not to say'];
       const destinations = ['Paris', 'Tokyo', 'New York City', 'Rome', 'Barcelona', 'Istanbul', 'Reykjavík', 'Kyoto', 'London', 'Cape Town'];
       const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      const ethnicities = ['Asian','Black','Hispanic / Latino','Middle Eastern / North African','Native / Indigenous','Pacific Islander','South Asian','White','Mixed','Prefer not to say'];
+      const features = ['long curly hair', 'short hair with an undercut', 'freckles', 'round glasses', 'silver hair', 'bright red hair', 'braids', 'beard', 'scarf and beanie', 'none'];
 
       elGender.value = genders[Math.floor(Math.random()*genders.length)];
       elAge.value = String(18 + Math.floor(Math.random()*45));
       elDest.value = destinations[Math.floor(Math.random()*destinations.length)];
       elMonth.value = months[Math.floor(Math.random()*months.length)];
+      elEth.value = ethnicities[Math.floor(Math.random()*ethnicities.length)];
+
+      const f = features[Math.floor(Math.random()*features.length)];
+      elFeat.value = (f === 'none') ? '' : f;
 
       clearErrors();
       generate();
@@ -362,7 +417,7 @@
       elPrompt.value = '';
     }
 
-    [elGender, elAge, elDest, elMonth].forEach(el => {
+    [elGender, elAge, elDest, elMonth, elEth, elFeat].forEach(el => {
       el.addEventListener('input', handleInput);
       el.addEventListener('change', handleInput);
     });
