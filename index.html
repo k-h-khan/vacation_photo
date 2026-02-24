@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>🧳 Travel Portrait Prompt Generator</title>
+  <title>🎬🧳 Travel Movie Poster Prompt Generator</title>
   <link rel="preload" as="image" href="./assets/holiday-cozy-town.webp" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
@@ -120,8 +120,8 @@
   <div class="wrap">
     <div class="card">
       <div class="body">
-        <h1>🧳 Travel Image Prompt Generator</h1>
-        <p>Enter your details and we’ll generate a copy-paste prompt you can drop into an image chatbot to create a travel-themed image based on your <b>gender</b>, <b>age</b>, <b>destination</b>, and <b>travel month</b>.</p>
+        <h1>🎬🧳 Travel Movie Poster Prompt Generator</h1>
+        <p>Enter your details and we’ll generate a copy-paste prompt you can drop into an image chatbot to create a <b>movie-poster style</b> travel image based on your <b>gender</b>, <b>age</b>, <b>destination</b>, and <b>travel month</b>.</p>
 
         <div class="row">
           <label>
@@ -172,8 +172,8 @@
             <button id="copy" class="btn primary copy-btn" disabled>Copy Prompt</button>
           </div>
           <h2 id="headline" class="title">Fill the fields above to generate a prompt…</h2>
-          <textarea id="prompt" readonly rows="10" placeholder="Your copy-and-paste image prompt will appear here."></textarea>
-          <div class="tiny">Tip: You can paste this into Gemini / DALL·E / Midjourney / etc. For best results, keep the destination spelled clearly.</div>
+          <textarea id="prompt" readonly rows="12" placeholder="Your copy-and-paste image prompt will appear here."></textarea>
+          <div class="tiny">Tip: Paste this into Gemini / DALL·E / Midjourney / etc. The destination name will be the only poster text.</div>
         </div>
       </div>
     </div>
@@ -208,7 +208,7 @@
       // Keep age numeric only
       elAge.value = elAge.value.replace(/[^0-9]+/g, '').slice(0,3);
       // Destination: trim leading spaces
-      elDest.value = elDest.value.replace(/^\s+/, '');
+      elDest.value = elDest.value.replace(/^\\s+/, '');
     }
 
     function validate(){
@@ -246,24 +246,78 @@
       return map[month] || 'seasonal';
     }
 
+    // Randomized style “spice” so two users with same inputs still get different posters
+    function pickVariant(){
+      const genres = [
+        "romantic wanderlust drama",
+        "light adventure comedy",
+        "mystery travel thriller (gentle, not scary)",
+        "feel-good coming-of-age journey",
+        "dreamy arthouse travel film"
+      ];
+      const lighting = [
+        "golden hour sun flare",
+        "blue hour twilight glow",
+        "rainy night neon reflections",
+        "soft overcast cinematic diffused light",
+        "sunrise mist with volumetric rays"
+      ];
+      const composition = [
+        "hero subject centered with strong symmetry",
+        "rule-of-thirds with the destination landmark framing one side",
+        "wide-perspective poster crop with sweeping background scale",
+        "low-angle heroic shot for epic travel vibe",
+        "minimalist poster with large negative space above the subject"
+      ];
+      const lensFeel = [
+        "35mm film look, subtle grain",
+        "anamorphic cinematic look with gentle bloom",
+        "crisp modern digital cinema with soft grain",
+        "vintage postcard-meets-movie-poster grading",
+        "high-end editorial travel poster style"
+      ];
+      const weather = [
+        "subtle drifting fog/haze",
+        "light snowfall (if seasonally appropriate)",
+        "gentle breeze with motion in coat/scarf",
+        "sunlit dust motes / particles",
+        "light rain sheen on streets"
+      ];
+      return {
+        genre: genres[Math.floor(Math.random()*genres.length)],
+        lighting: lighting[Math.floor(Math.random()*lighting.length)],
+        composition: composition[Math.floor(Math.random()*composition.length)],
+        lens: lensFeel[Math.floor(Math.random()*lensFeel.length)],
+        weather: weather[Math.floor(Math.random()*weather.length)]
+      };
+    }
+
     function buildPrompt({ gender, age, destination, month }){
       const season = seasonForMonth(month);
 
-      // Friendly constraint: if user chooses "Prefer not to say", avoid gendered terms.
       const subject =
         (gender === 'Prefer not to say')
           ? `a ${age}-year-old traveler`
           : `a ${age}-year-old ${gender.toLowerCase()} traveler`;
 
+      const v = pickVariant();
+
       return [
-        `Create a high-quality travel portrait image of ${subject} visiting ${destination} in ${month}.`,
-        `Use ${month} (${season}) cues in wardrobe and atmosphere (lighting, weather, seasonal details) while staying authentic to ${destination}.`,
-        `Composition: subject in the foreground, recognizable ${destination} environment in the background, natural candid travel vibe.`,
-        `Style: cinematic, modern, realistic photography; shallow depth of field; soft natural light; crisp detail; subtle film grain.`,
-        `Color: harmonious, destination-appropriate palette with gentle contrast (no oversaturation).`,
-        `Constraints: one person only, no text, no logos, no watermarks, no extra characters.`,
-        `Aspect ratio: vertical 2:3 portrait.`,
-        `Deliver a single finished image.`
+        `Design a cinematic TRAVEL MOVIE POSTER featuring ${subject} traveling in ${destination} during ${month} (${season}).`,
+        `Poster vibe/genre: ${v.genre}.`,
+        ``,
+        `Composition: vertical 2:3 movie-poster layout; ${v.composition}.`,
+        `Foreground: one traveler only, natural candid pose (walking / looking up / holding a map or phone), realistic anatomy.`,
+        `Background: iconic, clearly recognizable ${destination} scenery (architecture, street vibe, landmark silhouettes) that matches ${month} (${season}).`,
+        `Lighting: ${v.lighting}. Atmosphere: ${v.weather}.`,
+        `Style/finish: modern theatrical poster, ${v.lens}; crisp detail with subtle film grain; tasteful cinematic contrast.`,
+        `Color grading: destination-appropriate, filmic palette (no oversaturation).`,
+        ``,
+        `TEXT RULE (important): include ONLY this text on the poster, perfectly legible: "${destination}".`,
+        `No tagline. No credits. No actor names. No extra words. No logos. No watermarks.`,
+        ``,
+        `Constraints: one person only; no extra characters; no brand marks; no distorted anatomy; avoid gibberish text; do not add any other typography.`,
+        `Deliver one finished poster image.`
       ].join('\\n');
     }
 
@@ -272,7 +326,6 @@
       const { ok, errs, values } = validate();
       if (!ok){
         showErrors(errs);
-        // focus first invalid
         if (errs.gender) elGender.focus();
         else if (errs.age) elAge.focus();
         else if (errs.destination) elDest.focus();
@@ -283,7 +336,7 @@
       clearErrors();
       const prompt = buildPrompt(values);
       elPrompt.value = prompt;
-      elHeadline.textContent = `Prompt for ${values.destination} in ${values.month}`;
+      elHeadline.textContent = `Poster prompt for ${values.destination} in ${values.month}`;
       revealCopy(true);
     }
 
@@ -303,13 +356,12 @@
 
     function handleInput(){
       sanitize();
-      clearErrors(); // no errors while editing
+      clearErrors();
       revealCopy(false);
       elHeadline.textContent = 'Fill the fields above to generate a prompt…';
       elPrompt.value = '';
     }
 
-    // Event wiring
     [elGender, elAge, elDest, elMonth].forEach(el => {
       el.addEventListener('input', handleInput);
       el.addEventListener('change', handleInput);
@@ -332,7 +384,6 @@
       }
     });
 
-    // Init
     (function init(){
       clearErrors();
       revealCopy(false);
